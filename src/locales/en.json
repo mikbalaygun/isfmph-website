@@ -1,0 +1,53 @@
+{
+  "nav": {
+    "about": "About ISFMPh",
+    "board": "Board",
+    "science": "Science",
+    "medicine": "Medicine",
+    "guidelines": "Guidelines",
+    "membership": "Membership"
+  },
+  "home": {
+    "heroTitle": "International Scientific Society of Freediving Medicine and Physiology",
+    "objectives": "Objectives",
+    "mission": "Our Mission",
+    "latestNews": "Latest News",
+    "readMore": "Read More"
+  },
+  "footer": {
+    "disclaimer": "Disclaimer",
+    "copyright": "© 2026 ISFMPh. All rights reserved.",
+    "contact": "Contact",
+    "sitemap": "Sitemap",
+    "privacy": "Privacy Policy",
+    "cookies": "Cookie Policy"
+  },
+  "membership": {
+    "title": "Membership",
+    "apply": "Apply Now",
+    "fullMember": "Full Member",
+    "undergraduate": "Undergraduate",
+    "corporate": "Corporate",
+    "honorary": "Honorary",
+    "perYear": "/year",
+    "benefits": "Benefits",
+    "fee": "Fee",
+    "applicationForm": "Membership Application",
+    "fullName": "Full Name",
+    "email": "Email",
+    "institution": "Institution",
+    "membershipType": "Membership Type",
+    "documents": "Supporting Documents",
+    "gdprConsent": "I consent to the processing of my personal data in accordance with GDPR.",
+    "submit": "Submit Application",
+    "success": "Your application has been submitted successfully. The board reviews applications quarterly.",
+    "required": "This field is required",
+    "invalidEmail": "Please enter a valid email address"
+  },
+  "gdpr": {
+    "bannerText": "We use cookies to enhance your experience. You can customize your preferences.",
+    "acceptAll": "Accept All",
+    "rejectOptional": "Reject Optional",
+    "customize": "Customize"
+  }
+}

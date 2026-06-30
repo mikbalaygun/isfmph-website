@@ -1,0 +1,299 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String       @id @default(uuid())
+  email        String       @unique
+  passwordHash String       @map("password_hash")
+  fullName     String       @map("full_name")
+  isActive     Boolean      @default(true) @map("is_active")
+  createdAt    DateTime     @default(now()) @map("created_at")
+  updatedAt    DateTime     @updatedAt @map("updated_at")
+
+  userRoles     UserRole[]
+  refreshTokens RefreshToken[]
+  auditLogs     AuditLog[]     @relation("AuditActor")
+
+  newsArticles         NewsArticle[]           @relation("NewsAuthor")
+  reviewedApplications MembershipApplication[] @relation("ApplicationReviewer")
+  confirmedPayments    MembershipApplication[] @relation("ApplicationPaymentConfirmer")
+  uploadedFiles        UploadedFile[]          @relation("FileUploader")
+
+  @@map("users")
+}
+
+model Role {
+  id   String     @id @default(uuid())
+  name String     @unique
+
+  userRoles UserRole[]
+
+  @@map("roles")
+}
+
+model UserRole {
+  userId String @map("user_id")
+  roleId String @map("role_id")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role Role @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@id([userId, roleId])
+  @@map("user_roles")
+}
+
+model RefreshToken {
+  id        String    @id @default(uuid())
+  userId    String    @map("user_id")
+  tokenHash String    @map("token_hash")
+  expiresAt DateTime  @map("expires_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+  revokedAt DateTime? @map("revoked_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("refresh_tokens")
+}
+
+model AuditLog {
+  id          String   @id @default(uuid())
+  actorUserId String?  @map("actor_user_id")
+  action      String
+  entity      String
+  entityId    String?  @map("entity_id")
+  payloadJson Json?    @map("payload_json")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  actor User? @relation("AuditActor", fields: [actorUserId], references: [id], onDelete: SetNull)
+
+  @@map("audit_logs")
+}
+
+
+enum ProjectStatus {
+  ACTIVE
+  COMPLETED
+  PLANNED
+}
+
+enum MembershipType {
+  FULL
+  UNDERGRADUATE
+  CORPORATE
+  HONORARY
+}
+
+enum ApplicationStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum IdentificationDocumentType {
+  ID_CARD
+  FOREIGN_RESIDENT_ID_CARD
+  PASSPORT
+  NATIONAL_ID
+}
+
+enum MembershipPaymentStatus {
+  UNPAID
+  PAID
+}
+
+model NewsArticle {
+  id             String    @id @default(uuid())
+  title          String
+  slug           String    @unique
+  excerpt        String
+  content        String
+  coverImagePath String?   @map("cover_image_path")
+  isPublished    Boolean   @default(false) @map("is_published")
+  publishedAt    DateTime? @map("published_at")
+  authorId       String    @map("author_id")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+
+  author User @relation("NewsAuthor", fields: [authorId], references: [id])
+
+  @@map("news_articles")
+}
+
+model BoardMember {
+  id           String   @id @default(uuid())
+  fullName     String   @map("full_name")
+  title        String
+  position     String
+  slug         String   @unique
+  shortCv      String   @map("short_cv")
+  photoPath    String?  @map("photo_path")
+  orcidId      String?  @map("orcid_id")
+  displayOrder Int      @default(0) @map("display_order")
+  isActive     Boolean  @default(true) @map("is_active")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  @@map("board_members")
+}
+
+model ScientificProject {
+  id             String        @id @default(uuid())
+  title          String
+  slug           String        @unique
+  description    String
+  content        String
+  status         ProjectStatus @default(PLANNED)
+  coverImagePath String?       @map("cover_image_path")
+  publishedAt    DateTime?     @map("published_at")
+  createdAt      DateTime      @default(now()) @map("created_at")
+  updatedAt      DateTime      @updatedAt @map("updated_at")
+
+  @@map("scientific_projects")
+}
+
+model MedicalGuideline {
+  id          String    @id @default(uuid())
+  title       String
+  slug        String    @unique
+  content     String
+  publishedAt DateTime? @map("published_at")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+
+  @@map("medical_guidelines")
+}
+
+model MedicineArticle {
+  id          String    @id @default(uuid())
+  title       String
+  slug        String    @unique
+  summary     String
+  content     String
+  publishedAt DateTime? @map("published_at")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+
+  @@map("medicine_articles")
+}
+
+model MembershipApplication {
+  id                           String                     @id @default(uuid())
+  fullName                     String                     @map("full_name")
+  email                        String
+  institution                  String
+  membershipType               MembershipType             @map("membership_type")
+  identificationDocumentType   IdentificationDocumentType? @map("identification_document_type")
+  identificationDocumentNumber String?                    @map("identification_document_number")
+  address                      String?
+  phoneNumber                  String?                    @map("phone_number")
+  profession                   String?
+  sourceOfFunds                String?                    @map("source_of_funds")
+  status                       ApplicationStatus          @default(PENDING)
+  paymentStatus                MembershipPaymentStatus    @default(UNPAID) @map("payment_status")
+  paymentConfirmedById         String?                    @map("payment_confirmed_by_id")
+  paymentConfirmedAt           DateTime?                  @map("payment_confirmed_at")
+  paymentNote                  String?                    @map("payment_note")
+  gdprConsent                  Boolean                    @map("gdpr_consent")
+  interests                    String[]                   @default([])
+  reviewedById                 String?                    @map("reviewed_by_id")
+  reviewedAt                   DateTime?                  @map("reviewed_at")
+  reviewNote                   String?                    @map("review_note")
+  createdAt                    DateTime                   @default(now()) @map("created_at")
+  updatedAt                    DateTime                   @updatedAt @map("updated_at")
+
+  reviewer         User? @relation("ApplicationReviewer", fields: [reviewedById], references: [id])
+  paymentConfirmer User? @relation("ApplicationPaymentConfirmer", fields: [paymentConfirmedById], references: [id])
+
+  @@map("membership_applications")
+}
+
+model MembershipPaymentSettings {
+  key                 String   @id
+  bankName            String   @map("bank_name")
+  accountHolder       String   @map("account_holder")
+  iban                String
+  bic                 String?
+  paymentInstructions String   @map("payment_instructions")
+  showBankDetails     Boolean  @default(false) @map("show_bank_details")
+  provisionalMessage  String   @default("Thank you very much for applying to International Society of Freediving Medicine & Physiology. Our board reviews applications every 3 months. Once the provisional acceptance is granted, you will be required to pay the membership fee to complete the membership. We will send you the payment details separately.") @map("provisional_message")
+  createdAt           DateTime @default(now()) @map("created_at")
+  updatedAt           DateTime @updatedAt @map("updated_at")
+
+  @@map("membership_payment_settings")
+}
+
+model SiteSettings {
+  key                        String   @id
+  membershipProgramsSubtitle String   @map("membership_programs_subtitle")
+  contactTitle               String   @map("contact_title")
+  contactEmail               String   @map("contact_email")
+  partnersTitle              String   @map("partners_title")
+  privacyPolicyContent       String   @default("") @map("privacy_policy_content")
+  cookiePolicyContent        String   @default("") @map("cookie_policy_content")
+  createdAt                  DateTime @default(now()) @map("created_at")
+  updatedAt                  DateTime @updatedAt @map("updated_at")
+
+  @@map("site_settings")
+}
+
+model PartnerLogo {
+  id           String   @id @default(uuid())
+  name         String
+  websiteUrl   String   @map("website_url")
+  imagePath    String   @map("image_path")
+  displayOrder Int      @default(0) @map("display_order")
+  isActive     Boolean  @default(true) @map("is_active")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  @@map("partner_logos")
+}
+
+model MembershipPlan {
+  key          String   @id
+  name         String
+  fee          Int?
+  currency     String   @default("EUR")
+  benefits     String[]
+  displayOrder Int      @default(0) @map("display_order")
+  isPopular    Boolean  @default(false) @map("is_popular")
+  isActive     Boolean  @default(true) @map("is_active")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  @@map("membership_plans")
+}
+
+model SocialLinkSetting {
+  platform     String   @id
+  url          String
+  ariaLabel    String   @map("aria_label")
+  displayOrder Int      @default(0) @map("display_order")
+  isActive     Boolean  @default(true) @map("is_active")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  @@map("social_link_settings")
+}
+
+model UploadedFile {
+  id           String   @id @default(uuid())
+  originalName String   @map("original_name")
+  storagePath  String   @map("storage_path")
+  mimeType     String   @map("mime_type")
+  sizeBytes    Int      @map("size_bytes")
+  entityType   String?  @map("entity_type")
+  entityId     String?  @map("entity_id")
+  uploadedById String   @map("uploaded_by_id")
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  uploader User @relation("FileUploader", fields: [uploadedById], references: [id])
+
+  @@map("uploaded_files")
+}

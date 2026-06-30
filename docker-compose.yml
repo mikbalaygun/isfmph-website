@@ -1,0 +1,84 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: isfmph-postgres
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:5433:5432"
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-isfmph}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-isfmph_dev}
+      POSTGRES_DB: ${POSTGRES_DB:-isfmph}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U isfmph -d isfmph"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+  api:
+    profiles: ["app"]
+    build:
+      context: ./apps/api
+      dockerfile: Dockerfile
+    container_name: isfmph-api
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:3000:3000"
+    environment:
+      DATABASE_URL: postgresql://isfmph:${POSTGRES_PASSWORD:-isfmph_dev}@postgres:5432/isfmph?schema=public
+      JWT_SECRET: ${JWT_SECRET:-change-me-in-production}
+      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-15m}
+      JWT_REFRESH_EXPIRES_IN: ${JWT_REFRESH_EXPIRES_IN:-7d}
+      SUPER_ADMIN_EMAIL: ${SUPER_ADMIN_EMAIL:-admin@isfmph.org}
+      SUPER_ADMIN_PASSWORD: ${SUPER_ADMIN_PASSWORD:-change-me-in-production}
+      PORT: 3000
+      NODE_ENV: production
+      CORS_ORIGINS: http://localhost
+      UPLOAD_MAX_FILE_SIZE: 10485760
+      UPLOAD_MAX_FILES_PER_APPLICATION: 5
+      UPLOAD_ALLOWED_MIME_TYPES: application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,image/jpeg,image/png
+      UPLOAD_STORAGE_PATH: ./uploads/private/membership-applications
+    volumes:
+      - api_uploads:/app/uploads
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  migrate:
+    profiles: ["app"]
+    build:
+      context: ./apps/api
+      dockerfile: Dockerfile
+    container_name: isfmph-migrate
+    environment:
+      DATABASE_URL: postgresql://isfmph:${POSTGRES_PASSWORD:-isfmph_dev}@postgres:5432/isfmph?schema=public
+      SUPER_ADMIN_EMAIL: ${SUPER_ADMIN_EMAIL:-admin@isfmph.org}
+      SUPER_ADMIN_PASSWORD: ${SUPER_ADMIN_PASSWORD:-change-me-in-production}
+    command: >
+      sh -c "npx prisma migrate deploy && npx prisma db seed"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  frontend:
+    profiles: ["app"]
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        VITE_API_URL: ""
+    container_name: isfmph-frontend
+    restart: unless-stopped
+    ports:
+      - "80:80"
+    depends_on:
+      - api
+
+volumes:
+  pgdata:
+    driver: local
+  api_uploads:
+    driver: local

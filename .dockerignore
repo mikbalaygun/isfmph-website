@@ -1,0 +1,12 @@
+node_modules
+dist
+.git
+.gitignore
+.kiro
+.vscode
+apps
+logs
+*.log
+*.md
+.env
+.env.*

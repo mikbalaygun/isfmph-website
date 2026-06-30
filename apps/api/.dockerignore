@@ -1,0 +1,8 @@
+node_modules
+dist
+.git
+uploads
+*.log
+.env
+.env.*
+docker-compose.yml
